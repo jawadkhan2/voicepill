@@ -113,6 +113,13 @@ pub struct Settings {
     /// When true the pill hides its text label and shows just the icon.
     #[serde(default)]
     pub pill_compact: bool,
+    /// Hide the pill after a stretch with no dictation; it reappears when the
+    /// next dictation starts.
+    #[serde(default = "default_true")]
+    pub pill_auto_hide: bool,
+    /// Seconds of no dictation before an auto-hide.
+    #[serde(default = "default_pill_hide_after_secs")]
+    pub pill_hide_after_secs: u32,
     /// Set once the first-run bind flow has completed.
     #[serde(default)]
     pub onboarded: bool,
@@ -145,6 +152,10 @@ fn default_pill_opacity() -> f32 {
     1.0
 }
 
+fn default_pill_hide_after_secs() -> u32 {
+    90
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Settings {
@@ -160,6 +171,8 @@ impl Default for Settings {
             pill_scale: default_pill_scale(),
             pill_opacity: default_pill_opacity(),
             pill_compact: false,
+            pill_auto_hide: true,
+            pill_hide_after_secs: default_pill_hide_after_secs(),
             onboarded: false,
             pill_pos: None,
             transcript_history: Vec::new(),
@@ -219,6 +232,8 @@ mod tests {
             pill_scale: 1.2,
             pill_opacity: 0.8,
             pill_compact: true,
+            pill_auto_hide: false,
+            pill_hide_after_secs: 120,
             onboarded: true,
             pill_pos: Some([120.0, 240.0]),
             transcript_history: vec![TranscriptEntry {
@@ -237,6 +252,8 @@ mod tests {
         assert_eq!(back.theme, s.theme);
         assert_eq!(back.accent, s.accent);
         assert_eq!(back.pill_compact, s.pill_compact);
+        assert!(!back.pill_auto_hide);
+        assert_eq!(back.pill_hide_after_secs, 120);
         assert_eq!(back.onboarded, s.onboarded);
         assert_eq!(back.transcript_history, s.transcript_history);
     }
@@ -252,6 +269,8 @@ mod tests {
         assert_eq!(back.accent, "#6c5ce7");
         assert_eq!(back.pill_scale, 1.0);
         assert!(!back.pill_compact);
+        assert!(back.pill_auto_hide);
+        assert_eq!(back.pill_hide_after_secs, 90);
         assert!(!back.onboarded);
         assert!(back.transcript_history.is_empty());
     }

@@ -17,6 +17,7 @@ mod medasr_lm;
 mod models;
 mod ort_env;
 mod parakeet;
+mod pill_visibility;
 mod settings;
 mod transcribe;
 mod voice_commands;
@@ -42,17 +43,6 @@ fn show_window(app: &tauri::AppHandle, label: &str) {
         let _ = win.show();
         let _ = win.unminimize();
         let _ = win.set_focus();
-    }
-}
-
-fn toggle_window(app: &tauri::AppHandle, label: &str) {
-    if let Some(win) = app.get_webview_window(label) {
-        if win.is_visible().unwrap_or(false) {
-            let _ = win.hide();
-        } else {
-            let _ = win.show();
-            let _ = win.set_focus();
-        }
     }
 }
 
@@ -125,6 +115,11 @@ pub fn run() {
             // webview's `get_settings` call can't lose a race against setup and
             // fall back to the default accent on startup.
             app.manage(SettingsState(Mutex::new(loaded.clone())));
+
+            // Auto-hide the pill when dictation goes quiet; show it again on
+            // the next dictation. Before the model warm-up below so its
+            // `model:loading` event is seen.
+            pill_visibility::init(&handle);
 
             // Restore the pill to where the user last left it.
             if let Some([x, y]) = loaded.pill_pos {
@@ -216,7 +211,7 @@ pub fn run() {
                         show_window(app, "main");
                         let _ = app.emit_to("main", "nav:settings", ());
                     }
-                    "toggle_pill" => toggle_window(app, "pill"),
+                    "toggle_pill" => pill_visibility::toggle_from_tray(app),
                     "quit" => app.exit(0),
                     _ => {}
                 })

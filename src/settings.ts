@@ -43,6 +43,8 @@ interface Settings {
   pill_scale: number;
   pill_opacity: number;
   pill_compact: boolean;
+  pill_auto_hide: boolean;
+  pill_hide_after_secs: number;
   onboarded: boolean;
 }
 
@@ -808,7 +810,37 @@ function appearanceSection(): HTMLElement {
     ),
   );
 
+  // Auto-hide pill (+ its delay, shown only while auto-hide is on)
+  const hideAfter = row(
+    "Hide after",
+    slider(settings.pill_hide_after_secs, 30, 300, 15, fmtDuration, (v) => {
+      settings.pill_hide_after_secs = v;
+    }),
+    "Time without dictation before the pill hides",
+  );
+  hideAfter.style.display = settings.pill_auto_hide ? "" : "none";
+  s.appendChild(
+    row(
+      "Auto-hide pill",
+      toggleSwitch(settings.pill_auto_hide, async (v) => {
+        settings.pill_auto_hide = v;
+        hideAfter.style.display = v ? "" : "none";
+        await persist();
+      }),
+      "Hide when you're not dictating; it comes back when you start",
+    ),
+  );
+  s.appendChild(hideAfter);
+
   return s;
+}
+
+/** 90 → "1m 30s", 120 → "2m", 45 → "45s". */
+function fmtDuration(secs: number): string {
+  const m = Math.floor(secs / 60);
+  const s = Math.round(secs % 60);
+  if (!m) return `${s}s`;
+  return s ? `${m}m ${s}s` : `${m}m`;
 }
 
 /**
